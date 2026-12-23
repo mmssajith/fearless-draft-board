@@ -28,3 +28,22 @@ Tool: Claude coding agent (Claude Fable 5.2).
     last full state" approach.
 - **Honest limits surfaced early.** Game 4 and Game 5 samples per opponent are a handful of games, so
   the Fearless shift view will pool Games 3 to 5 and flag low samples.
+
+## 2026-12-23: M1 ingest, from the data notes to a verified database
+
+Tool: Claude coding agent (Claude Fable 5.2).
+
+- **Notes to working ingest in one session.** The agent read `docs/data-notes.md`, scaffolded the
+  TypeScript project and wrote the streaming ingest (`npm run ingest`, 745 feeds in 57 s) plus the
+  draft order and Fearless rule modules with 21 unit tests on synthetic data.
+- **Verified against the survey instead of trusted.** After the first run the agent re-derived the
+  figures in the data notes from the database. Two numbers were off by two, which led to two
+  recording quirks the survey had counted but not explained: two complete drafts with neighbouring
+  actions swapped, and five team-games with a sixth "active" player who has no champion. Both are
+  now handled and documented, and every figure matches.
+- **A crash diagnosed in minutes.** The first ingest ended in a segmentation fault. The agent
+  reproduced it in a five-line script, showed that `better-sqlite3` 13.2.0 crashes on Node 22.12
+  when opening any database, and pinned version 12.
+- **A wrong flag caught by a spot check.** The first definition of a "decided" series used the score,
+  but series `2810218` has a 2-1 score with one game in the feed. The flag became `complete`: the
+  games present must account for the score.

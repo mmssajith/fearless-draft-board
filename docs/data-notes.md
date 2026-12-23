@@ -128,6 +128,11 @@ Findings that change the design:
    the actions to the 20-step template, with team A identified from the first pick, not the first ban.
 3. Five games have no usable draft (four with 0 actions, one with a single action in an invalid
    session). They are stored without draft rows and excluded from draft statistics.
+4. **Two complete drafts are recorded with two neighbouring actions swapped** (`2754353` game 2:
+   a phase 2 ban before the last phase 1 pick; `2901037` game 3: the first two bans). In a complete
+   draft (five bans and five picks per team) a team's k-th ban or pick is therefore placed on that
+   team's k-th ban or pick step, whatever the recorded order. Recorded order is only used for the
+   13 drafts with a missing ban, where it is the only evidence of which ban was missed.
 
 ## Fearless rule actually played
 
@@ -172,6 +177,8 @@ A champion's roles (for the board's role filter) are the roles it was actually p
 | Valid series missing a game | 1 (`2810218`, Bo3 with one game) | Games present are used; the series is not used for series-level results. |
 | Champion banned but never picked | 1 (`Graves`) | Champion table is built from `characters.csv` plus every champion seen in a draft. |
 | Team renames | several | Join on `team_id`; show the most recent name. |
+| Sixth "active" player with an empty champion | 5 team-games | A player row needs `participationStatus = active` and a non-empty `character.id`. |
+| Broken rosters (4 and 6 players) | 1 game (`2782482` game 2, invalid series) | Stored without roles; not counted anyway. |
 
 ## Consistency checks
 
@@ -209,3 +216,24 @@ sample size, and flags anything below the low-sample threshold. Rosters also cha
   not have the built-in decoder.
 - Output: `.data/draft.sqlite` with series, games, game teams (side, first pick, result), draft
   actions (slot, phase, type, team, champion), rosters with roles, champions, teams and players.
+
+## Ingest as built
+
+`npm run ingest` reads all 745 feeds and writes the database in about 57 s on the development
+machine, then compares every game with `meta/games.csv` and fails on any difference (currently 0).
+
+The database holds one session per series, so it has 745 series and 1,740 games. The survey figures
+above (746 sessions, 1,741 games, 18 invalid) count the dropped second session of `2885343`
+separately. Everything else was re-derived from the database and matches this file: 1,736 drafted
+games (1,721 with 20 actions, 13 short), first pick by season and side (1,284 / 209 / 243), 569 full
+Fearless series, 1,697 counted games, 156 champions, the Cloud9 Kia row of the sample size table.
+
+Flags for queries: `games.counted` (valid series and finished game) gates every statistic,
+`games.has_draft` gates draft statistics, and `series.complete` (the games present account for the
+final score) gates series-level results; only `2810218` is valid but not complete.
+
+Role sources stored: quest items for 239 team-games (all four items present), player majority for
+3,227, single-game inference for 10.
+
+`better-sqlite3` is pinned to major version 12: version 13.2.0 crashes with a segmentation fault
+when opening a database on Node 22.12.
