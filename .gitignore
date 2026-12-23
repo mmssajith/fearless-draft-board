@@ -155,3 +155,33 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# ---------------------------------------------------------------------------
+# Sky's The Limit 2026 hackathon data: proprietary, licensed, must NEVER be
+# committed (see the data repo's LICENSE.md). The data repo lives outside this
+# project and is referenced by STL_DATA_DIR.
+# ---------------------------------------------------------------------------
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+# Anything derived from the data (ingest output, caches, extracts)
+*.parquet
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.duckdb
+.data/
+
+# JetBrains IDE: commit the shareable project config, ignore per-user state
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/dataSources/
+.idea/dataSources.local.xml
+.idea/dataSources.xml
+.idea/**/aws.xml
+.idea/AugmentWebviewStateStore.xml
+.idea/copilot*
