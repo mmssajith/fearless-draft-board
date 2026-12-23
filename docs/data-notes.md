@@ -254,3 +254,22 @@ when opening a database on Node 22.12.
   the team's latest counted game.
 - **Known limit:** a champion already picked in a series cannot be picked again, so counts for Game 2
   onward are out of all such games, not only those where the champion was still available.
+
+## Definitions used by the pressure and late-games views
+
+- **Comfort pick:** a champion the player has at least 3 games on in the chosen patches
+  (`COMFORT_GAMES` in `src/scouting/pressure.ts`). For the 33 starters checked with at least 20
+  games this season, comfort picks cover 52 to 87% of their games (median 73%).
+- **Comfort picks left in a game:** the player's comfort picks minus those locked by the Fearless rule,
+  banned by either team in that game, or picked by us in that game. The opponent's own picks count from
+  the next game on, because one of them may be this player's.
+- **Assumption for unplanned games:** the plan does not say who plays which champion. If the opponent's
+  five picks are not all planned and none is a comfort pick of the player, the player is assumed to use
+  up one comfort pick in that game. The view states this.
+- **Runs out first:** the earliest game in which a player has none left. If nobody runs out, the player
+  with the fewest left in the last game is named instead.
+- **Ban ranking:** the champion's share of the games the player has on comfort picks still available,
+  added up when two players share the champion. It measures reliance, not the chance of winning.
+- **Low sample:** players with fewer than 10 games show a dash, and are never named or used for bans.
+- **Late games:** Games 3 to 5 against Games 1 and 2, by share of games, for champions used at least
+  twice late. Some of the shift is forced, because Fearless has already removed earlier picks.

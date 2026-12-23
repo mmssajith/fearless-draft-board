@@ -108,6 +108,17 @@ export function resumeSlot(game: GamePlan): number | null {
 const picksOf = (game: GamePlan): GamePicks =>
   new Map((["us", "them"] as const).map((seat) => [seat, game.pick[seat].filter((id) => id !== null)]));
 
+/** Champions a team cannot pick in a game because the Fearless rule locked them in an earlier one. */
+export function fearlessLocks(plan: DraftPlan, gameIndex: number, picker: Seat): Map<string, Block> {
+  const locked = lockedChampions(plan.fearless, plan.games.slice(0, gameIndex).map(picksOf), picker);
+  return new Map(
+    [...locked].map(([championId, earlier]) => [
+      championId,
+      { reason: "fearless", gameIndex: earlier.gameIndex, seat: earlier.teamId as Seat },
+    ]),
+  );
+}
+
 /**
  * Champions that cannot go in a slot, with the reason: banned or picked in the same game, or
  * locked by the Fearless rule. A ban is aimed at the other team, so it is blocked when the
@@ -116,12 +127,7 @@ const picksOf = (game: GamePlan): GamePicks =>
 export function blockedChampions(plan: DraftPlan, gameIndex: number, slot: number): Map<string, Block> {
   const slots = slotsOf(plan.games[gameIndex]!);
   const target = slots[slot - 1]!;
-  const picker = target.type === "pick" ? target.seat : otherSeat(target.seat);
-  const blocked = new Map<string, Block>();
-  const locked = lockedChampions(plan.fearless, plan.games.slice(0, gameIndex).map(picksOf), picker);
-  for (const [championId, earlier] of locked) {
-    blocked.set(championId, { reason: "fearless", gameIndex: earlier.gameIndex, seat: earlier.teamId as Seat });
-  }
+  const blocked = fearlessLocks(plan, gameIndex, target.type === "pick" ? target.seat : otherSeat(target.seat));
   for (const other of slots) {
     if (other.slot === slot || other.championId === null || blocked.has(other.championId)) continue;
     blocked.set(other.championId, { reason: other.type, gameIndex, seat: other.seat });

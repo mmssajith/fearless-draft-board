@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Segmented } from "../../../components/segmented.tsx";
+import type { DraftPlan } from "../../../draft/plan.ts";
 import {
   applyFilter,
   championPool,
@@ -10,12 +11,10 @@ import {
   GAME_GROUPS,
   latestSeason,
   LOW_SAMPLE,
+  moreOftenIn,
   opponentsFaced,
   patchesOf,
-  sampleOf,
   sortRows,
-  targetedBans,
-  type Appearance,
   type Count,
   type Filter,
   type GameGroup,
@@ -23,25 +22,29 @@ import {
   type ScoutedPlayer,
   type TeamScouting,
 } from "../../../scouting/stats.ts";
+import { PressureView } from "./pressure-view.tsx";
+import { Evidence, percent, ShiftTable, ShowAll, TOP, WinRate, type RenderChampion } from "./scouting-parts.tsx";
+import { ShiftView } from "./shift-view.tsx";
 
 const TABS = [
+  { value: "pressure", label: "Pressure" },
+  { value: "shift", label: "Late games" },
   { value: "picks", label: "Picks" },
   { value: "bans", label: "Bans" },
-  { value: "rotation", label: "First picks" },
   { value: "players", label: "Players" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
-
-/** Rows shown before "Show all". */
-const TOP = 12;
 
 interface PanelProps {
   teamId: string;
   teamName: string;
   /** The team the plan is for: the default target when looking at aimed bans. */
   ourTeamId: string;
-  /** Renders a champion so that it can be put in the current draft slot. */
-  champion: (championId: string) => ReactNode;
+  champion: RenderChampion;
+  plan: DraftPlan;
+  /** The plan as it would be with the champion under the pointer in the current slot. */
+  previewPlan: DraftPlan | null;
+  gameIndex: number;
 }
 
 /** What the opponent tends to do, next to the draft it informs. */
@@ -90,36 +93,43 @@ function useScouting(teamId: string) {
   return { data: data?.teamId === teamId ? data : null, failed, retry: () => setAttempt((n) => n + 1) };
 }
 
-function Tendencies({ data, ourTeamId, champion }: PanelProps & { data: TeamScouting }) {
-  const [tab, setTab] = useState<Tab>("picks");
-  const [filter, setFilter] = useState<Filter>(() => latestSeason(data.games));
+function Tendencies({ data, ourTeamId, champion, plan, previewPlan, gameIndex }: PanelProps & { data: TeamScouting }) {
+  const [tab, setTab] = useState<Tab>("pressure");
+  const [chosen, setFilter] = useState<Filter>(() => latestSeason(data.games));
+  // A player's pool is the same on either side and in either pick order.
+  const filter = useMemo<Filter>(() => (tab === "pressure" ? { ...chosen, side: "all", order: "all" } : chosen), [chosen, tab]);
   const games = useMemo(() => applyFilter(data.games, filter), [data, filter]);
   const patches = useMemo(() => patchesOf(data.games), [data]);
   const change = (part: Partial<Filter>) => setFilter((f) => ({ ...f, ...part }));
 
   return (
     <>
+      <Segmented label="Show" hideLabel options={TABS} value={tab} onChange={setTab} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Segmented
-          label="Side"
-          options={[
-            { value: "all", label: "Any" },
-            { value: "blue", label: "Blue" },
-            { value: "red", label: "Red" },
-          ]}
-          value={filter.side}
-          onChange={(side) => change({ side })}
-        />
-        <Segmented
-          label="Pick order"
-          options={[
-            { value: "all", label: "Any" },
-            { value: "first", label: "1st" },
-            { value: "second", label: "2nd" },
-          ]}
-          value={filter.order}
-          onChange={(order) => change({ order })}
-        />
+        {tab !== "pressure" && (
+          <>
+            <Segmented
+              label="Side"
+              options={[
+                { value: "all", label: "Any" },
+                { value: "blue", label: "Blue" },
+                { value: "red", label: "Red" },
+              ]}
+              value={filter.side}
+              onChange={(side) => change({ side })}
+            />
+            <Segmented
+              label="Pick order"
+              options={[
+                { value: "all", label: "Any" },
+                { value: "first", label: "1st" },
+                { value: "second", label: "2nd" },
+              ]}
+              value={filter.order}
+              onChange={(order) => change({ order })}
+            />
+          </>
+        )}
         <div className="flex items-center gap-2 text-xs text-muted">
           Patches
           <PatchSelect
@@ -138,22 +148,34 @@ function Tendencies({ data, ourTeamId, champion }: PanelProps & { data: TeamScou
           />
         </div>
       </div>
-      <Evidence games={games} />
-      <Segmented label="Show" options={TABS} value={tab} onChange={setTab} />
+      {/* The pressure view rests on each player's own games, and says so per player. */}
+      {tab !== "pressure" && <Evidence games={games} />}
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        {tab === "players" ? (
+        {tab === "pressure" ? (
+          <PressureView
+            players={data.players}
+            filter={filter}
+            champion={champion}
+            plan={plan}
+            previewPlan={previewPlan}
+            gameIndex={gameIndex}
+          />
+        ) : tab === "players" ? (
           <Players players={data.players} teamId={data.teamId} filter={filter} champion={champion} />
         ) : games.length === 0 ? (
           <p className="text-sm text-muted">No games match these filters.</p>
+        ) : tab === "shift" ? (
+          <ShiftView games={games} players={data.players} filter={filter} champion={champion} />
         ) : tab === "picks" ? (
-          <ChampionTable key="pick" games={games} type="pick" champion={champion} />
-        ) : tab === "bans" ? (
+          <>
+            <ChampionTable key="pick" games={games} type="pick" champion={champion} />
+            <FirstRotation games={games} champion={champion} />
+          </>
+        ) : (
           <>
             <ChampionTable key="ban" games={games} type="ban" champion={champion} />
             <TargetedBans games={games} names={data.opponentNames} ourTeamId={ourTeamId} champion={champion} />
           </>
-        ) : (
-          <FirstRotation games={games} champion={champion} />
         )}
       </div>
     </>
@@ -175,47 +197,12 @@ function PatchSelect(props: { label: string; value: string; patches: ReadonlyArr
   );
 }
 
-const DATES = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-/** What a set of numbers rests on: games, dates, patches, and a flag when that is little. */
-function Evidence({ games, note }: { games: ReadonlyArray<ScoutedGame | Appearance>; note?: string }) {
-  const sample = sampleOf(games);
-  if (!sample) return null;
-  const patches = sample.firstPatch === sample.lastPatch ? `patch ${sample.firstPatch}` : `patches ${sample.firstPatch} to ${sample.lastPatch}`;
-  return (
-    <p className="text-xs text-muted">
-      <span className="font-semibold text-ink">
-        {sample.games} {sample.games === 1 ? "game" : "games"}
-      </span>
-      {note && ` (${note})`} · {DATES.formatRange(new Date(sample.firstDate), new Date(sample.lastDate))} · {patches}
-      {sample.games < LOW_SAMPLE && <LowSample />}
-    </p>
-  );
-}
-
-const LowSample = () => (
-  <span className="ml-1.5 rounded bg-turn px-1 text-[10px] font-semibold text-ground" title={`Fewer than ${LOW_SAMPLE} games`}>
-    Low sample
-  </span>
-);
-
-const percent = (part: number, whole: number): string => `${Math.round((100 * part) / whole)}%`;
-
 /** Darker means more often. Capped so the number on top stays readable. */
 const shade = (part: number, whole: number): string =>
   `color-mix(in srgb, var(--color-accent) ${Math.round(Math.min(1, whole === 0 ? 0 : part / whole) * 60)}%, transparent)`;
 
-function ShowAll({ total, open, onToggle }: { total: number; open: boolean; onToggle: () => void }) {
-  if (total <= TOP) return null;
-  return (
-    <button className="button mt-2 w-full" onClick={onToggle}>
-      {open ? `Show top ${TOP}` : `Show all ${total}`}
-    </button>
-  );
-}
-
 /** Picks or bans by champion, with one column per group of games. */
-function ChampionTable(props: { games: ReadonlyArray<ScoutedGame>; type: "pick" | "ban"; champion: PanelProps["champion"] }) {
+function ChampionTable(props: { games: ReadonlyArray<ScoutedGame>; type: "pick" | "ban"; champion: RenderChampion }) {
   const [sort, setSort] = useState<GameGroup>("all");
   const [open, setOpen] = useState(false);
   const { totals, rows } = useMemo(() => championTable(props.games, props.type), [props.games, props.type]);
@@ -286,27 +273,17 @@ function ChampionTable(props: { games: ReadonlyArray<ScoutedGame>; type: "pick" 
   );
 }
 
-/** Wins out of games, with the percentage only where it rests on enough games. */
-function WinRate({ wins, games }: { wins: number; games: number }) {
-  return (
-    <span className="text-xs text-muted tabular-nums" title={`Won ${wins} of ${games}`}>
-      {wins}/{games}
-      {games >= LOW_SAMPLE && <span className="ml-1 font-semibold text-ink">{percent(wins, games)}</span>}
-    </span>
-  );
-}
-
-function FirstRotation({ games, champion }: { games: ReadonlyArray<ScoutedGame>; champion: PanelProps["champion"] }) {
+function FirstRotation({ games, champion }: { games: ReadonlyArray<ScoutedGame>; champion: RenderChampion }) {
   const { first, second } = useMemo(() => firstRotation(games), [games]);
   return (
-    <div className="space-y-5">
+    <div className="mt-6 space-y-5">
       <Priority title="Opening pick when they pick first" games={first.games} picks={first.picks} champion={champion} />
       <Priority title="First two picks when they pick second" games={second.games} picks={second.picks} champion={champion} />
     </div>
   );
 }
 
-function Priority(props: { title: string; games: ReadonlyArray<ScoutedGame>; picks: ReadonlyArray<Count>; champion: PanelProps["champion"] }) {
+function Priority(props: { title: string; games: ReadonlyArray<ScoutedGame>; picks: ReadonlyArray<Count>; champion: RenderChampion }) {
   const [open, setOpen] = useState(false);
   return (
     <section>
@@ -338,12 +315,12 @@ function TargetedBans(props: {
   games: ReadonlyArray<ScoutedGame>;
   names: TeamScouting["opponentNames"];
   ourTeamId: string;
-  champion: PanelProps["champion"];
+  champion: RenderChampion;
 }) {
   const faced = useMemo(() => opponentsFaced(props.games), [props.games]);
   const [chosen, setChosen] = useState(props.ourTeamId);
   const target = faced.some((t) => t.teamId === chosen) ? chosen : faced[0]!.teamId;
-  const { against, elsewhere, bans } = useMemo(() => targetedBans(props.games, target), [props.games, target]);
+  const result = useMemo(() => moreOftenIn(props.games, "ban", (g) => g.opponentId === target), [props.games, target]);
   return (
     <section className="mt-6">
       <h3 className="text-sm font-semibold">
@@ -359,38 +336,11 @@ function TargetedBans(props: {
         </label>
       </h3>
       <p className="mt-1 text-xs text-muted">Banned at least twice against them, and more often than against other teams.</p>
-      <Evidence games={against} />
-      {bans.length === 0 ? (
+      <Evidence games={result.inside} />
+      {result.shifts.length === 0 ? (
         <p className="mt-2 text-sm">No ban stands out against this team.</p>
       ) : (
-        <table className="mt-1.5 w-full text-sm">
-          <thead>
-            <tr className="text-xs text-muted">
-              <th scope="col" className="text-left font-medium">
-                Champion
-              </th>
-              <th scope="col" className="text-right font-medium">
-                Against them
-              </th>
-              <th scope="col" className="text-right font-medium">
-                Other teams
-              </th>
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {bans.slice(0, TOP).map((ban) => (
-              <tr key={ban.championId}>
-                <th scope="row" className="text-left font-normal">
-                  {props.champion(ban.championId)}
-                </th>
-                <td className="text-right font-semibold">
-                  {ban.against} of {against.length}
-                </td>
-                <td className="text-right text-muted">{elsewhere.length === 0 ? "–" : `${ban.elsewhere} of ${elsewhere.length}`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ShiftTable result={result} insideLabel="Against them" outsideLabel="Other teams" champion={props.champion} />
       )}
     </section>
   );
@@ -400,7 +350,7 @@ function Players(props: {
   players: ReadonlyArray<ScoutedPlayer>;
   teamId: string;
   filter: Filter;
-  champion: PanelProps["champion"];
+  champion: RenderChampion;
 }) {
   const current = props.players.filter((p) => p.current);
   const others = props.players.filter((p) => !p.current);
@@ -421,7 +371,7 @@ function Players(props: {
   );
 }
 
-function Pool({ player, teamId, filter, champion }: { player: ScoutedPlayer; teamId: string; filter: Filter; champion: PanelProps["champion"] }) {
+function Pool({ player, teamId, filter, champion }: { player: ScoutedPlayer; teamId: string; filter: Filter; champion: RenderChampion }) {
   const [open, setOpen] = useState(false);
   const games = useMemo(() => applyFilter(player.appearances, filter), [player, filter]);
   const pool = useMemo(() => championPool(games), [games]);

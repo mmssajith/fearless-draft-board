@@ -5,11 +5,12 @@ import {
   championTable,
   comparePatches,
   firstRotation,
+  isLateGame,
   latestSeason,
+  moreOftenIn,
   opponentsFaced,
   sampleOf,
   sortRows,
-  targetedBans,
   type Filter,
   type ScoutedGame,
 } from "./stats.ts";
@@ -118,7 +119,7 @@ describe("firstRotation", () => {
   });
 });
 
-describe("targetedBans", () => {
+describe("moreOftenIn", () => {
   it("finds bans made more often against one opponent than elsewhere", () => {
     const games = [
       game({ opponentId: "us", bans: ["Vi", "Lux", "Zed"] }),
@@ -126,17 +127,28 @@ describe("targetedBans", () => {
       game({ opponentId: "x", bans: ["Lux"] }),
       game({ opponentId: "y", bans: ["Lux"] }),
     ];
-    const { against, elsewhere, bans } = targetedBans(games, "us");
-    expect([against.length, elsewhere.length]).toEqual([2, 2]);
+    const { inside, outside, shifts } = moreOftenIn(games, "ban", (g) => g.opponentId === "us");
+    expect([inside.length, outside.length]).toEqual([2, 2]);
     // Lux is banned everywhere and Zed only once, so only Vi is aimed at "us".
-    expect(bans).toEqual([{ championId: "Vi", against: 2, elsewhere: 0 }]);
+    expect(shifts).toEqual([{ championId: "Vi", inside: 2, outside: 0 }]);
     expect(opponentsFaced(games)[0]).toEqual({ teamId: "us", games: 2 });
+  });
+
+  it("compares shares, not counts, and works for picks in late games", () => {
+    const games = [
+      ...[1, 1, 1, 2, 2, 2].map((gameNumber) => game({ gameNumber, picks: ["Jinx"] })),
+      ...[1, 2].map((gameNumber) => game({ gameNumber, picks: ["Sion"] })),
+      ...[3, 5].map((gameNumber) => game({ gameNumber, picks: ["Sion", "Jinx"] })),
+    ];
+    const { shifts } = moreOftenIn(games, "pick", isLateGame);
+    // Sion: 2 of 2 against 2 of 8. Jinx: 2 of 2 against 6 of 8.
+    expect(shifts.map((s) => s.championId)).toEqual(["Sion", "Jinx"]);
   });
 });
 
 describe("championPool", () => {
   it("counts games and wins per champion", () => {
-    const base = { teamId: "t", patch: "16.1", date: "", side: "blue", firstPick: true } as const;
+    const base = { teamId: "t", patch: "16.1", date: "", gameNumber: 1, side: "blue", firstPick: true } as const;
     expect(
       championPool([
         { ...base, championId: "Vi", won: true },

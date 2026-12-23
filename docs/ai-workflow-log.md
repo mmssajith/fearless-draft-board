@@ -79,3 +79,18 @@ Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebSto
 - **Useful while drafting.** The panel shares the board's rules, so a champion that is gone is struck
   through there too, and one click drafts a scouted champion. Switching opponent takes about 0.12 s in
   the production build.
+
+## 2026-12-23: M4 pool pressure and late games
+
+Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebStorm.
+
+- **Tested the definition before building on it.** The agent proposed "at least 3 games" for a comfort
+  pick and the developer approved it. It was then checked on 35 starters from seven teams: it separates
+  deep pools (11 champions) from shallow ones (3 to 6), and two players had too few games for any
+  answer.
+- **Made the assumption visible.** A plan rarely says what the opponent will pick, so the view assumes
+  one comfort pick used per unplanned game and says so on screen.
+- **Checked against a second calculation.** Separate SQL gave the same comfort pools and ban ranking
+  for LYON's 2026 lineup, and the same leading late-game picks.
+- **Fixed after looking at it in the browser.** Players with too few games first showed "0 left", which
+  reads as "out of champions". They now show a dash.

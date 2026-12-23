@@ -11,6 +11,7 @@ interface Filterable {
   patch: string;
   /** Start of the series, ISO 8601. */
   date: string;
+  gameNumber: number;
   side: Side;
   /** Null when the game has no recorded draft. */
   firstPick: boolean | null;
@@ -18,7 +19,6 @@ interface Filterable {
 
 /** A counted game with a draft, seen from the scouted team. */
 export interface ScoutedGame extends Filterable {
-  gameNumber: number;
   opponentId: string;
   won: boolean;
   actions: ReadonlyArray<{ slot: number; type: ActionType; own: boolean; championId: string }>;
@@ -116,7 +116,7 @@ export const GAME_GROUPS = [
   { key: "all", label: "All", includes: () => true },
   { key: "g1", label: "G1", includes: (gameNumber: number) => gameNumber === 1 },
   { key: "g2", label: "G2", includes: (gameNumber: number) => gameNumber === 2 },
-  { key: "g3", label: "G3–5", includes: (gameNumber: number) => gameNumber >= 3 },
+  { key: "g3", label: "G3–5", includes: (gameNumber: number) => isLateGame({ gameNumber }) },
 ] as const;
 export type GameGroup = (typeof GAME_GROUPS)[number]["key"];
 export type PerGroup = Record<GameGroup, number>;
@@ -188,36 +188,37 @@ export function firstRotation(games: ReadonlyArray<ScoutedGame>): Record<"first"
   return { first: turn(true, [7]), second: turn(false, [8, 9]) };
 }
 
-export interface TargetedBan {
+/** How often a champion appears in one set of games and in another. */
+export interface Shift {
   championId: string;
-  /** Games against the target with this ban. */
-  against: number;
-  /** Games against everyone else with this ban. */
-  elsewhere: number;
+  inside: number;
+  outside: number;
 }
 
 /**
- * Bans the team saves for one opponent: made at least twice against it, and in a larger share
- * of those games than of its other games. Largest difference first.
+ * The team's picks or bans that belong to one set of games: made there at least twice, and in a
+ * larger share of those games than of the others. Largest difference first.
  */
-export function targetedBans(
+export function moreOftenIn(
   games: ReadonlyArray<ScoutedGame>,
-  opponentId: string,
-): { against: ScoutedGame[]; elsewhere: ScoutedGame[]; bans: TargetedBan[] } {
-  const against = games.filter((g) => g.opponentId === opponentId);
-  const elsewhere = games.filter((g) => g.opponentId !== opponentId);
-  const bansIn = (list: ReadonlyArray<ScoutedGame>): Count[] =>
-    countChampions(list.flatMap((g) => g.actions.filter((a) => a.own && a.type === "ban").map((a) => a.championId)));
-  const others = new Map(bansIn(elsewhere).map((c) => [c.championId, c.games]));
-  const share = (count: number, of: number): number => (of === 0 ? 0 : count / of);
-  const difference = (ban: TargetedBan): number =>
-    share(ban.against, against.length) - share(ban.elsewhere, elsewhere.length);
-  const bans = bansIn(against)
-    .map(({ championId, games: count }) => ({ championId, against: count, elsewhere: others.get(championId) ?? 0 }))
-    .filter((ban) => ban.against >= 2 && difference(ban) > 0)
-    .sort((a, b) => difference(b) - difference(a));
-  return { against, elsewhere, bans };
+  type: ActionType,
+  isInside: (game: ScoutedGame) => boolean,
+): { inside: ScoutedGame[]; outside: ScoutedGame[]; shifts: Shift[] } {
+  const inside = games.filter(isInside);
+  const outside = games.filter((g) => !isInside(g));
+  const count = (list: ReadonlyArray<ScoutedGame>): Count[] =>
+    countChampions(list.flatMap((g) => g.actions.filter((a) => a.own && a.type === type).map((a) => a.championId)));
+  const others = new Map(count(outside).map((c) => [c.championId, c.games]));
+  const share = (part: number, of: number): number => (of === 0 ? 0 : part / of);
+  const difference = (s: Shift): number => share(s.inside, inside.length) - share(s.outside, outside.length);
+  const shifts = count(inside)
+    .map(({ championId, games: n }) => ({ championId, inside: n, outside: others.get(championId) ?? 0 }))
+    .filter((s) => s.inside >= 2 && difference(s) > 0)
+    .sort((x, y) => difference(y) - difference(x));
+  return { inside, outside, shifts };
 }
+
+export const isLateGame = ({ gameNumber }: { gameNumber: number }): boolean => gameNumber >= 3;
 
 /** Teams faced, most games first. */
 export const opponentsFaced = (games: ReadonlyArray<ScoutedGame>): Array<{ teamId: string; games: number }> =>

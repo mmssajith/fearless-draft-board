@@ -146,7 +146,7 @@ export function getScouting(teamId: string): TeamScouting | null {
     played: db
       .prepare<[string], PlayerRow>(
         `SELECT p.player_id AS playerId, p.name, gp.role, gp.champion_id AS championId, gp.team_id AS teamId,
-                gp.game_id AS gameId, g.patch, s.scheduled_start AS date, gt.side, gt.first_pick AS firstPick, gt.won
+                gp.game_id AS gameId, g.game_number AS gameNumber, g.patch, s.scheduled_start AS date, gt.side, gt.first_pick AS firstPick, gt.won
          FROM game_players gp
          JOIN players p ON p.player_id = gp.player_id
          JOIN game_teams gt ON gt.game_id = gp.game_id AND gt.team_id = gp.team_id
@@ -173,11 +173,12 @@ export function getScouting(teamId: string): TeamScouting | null {
       name: latest.name,
       role: latest.role,
       current: latest.gameId === latestGameId,
-      appearances: rows.map(({ championId, patch, date, side, firstPick, won, teamId: playedFor }) => ({
+      appearances: rows.map(({ championId, patch, date, gameNumber, side, firstPick, won, teamId: playedFor }) => ({
         championId,
         teamId: playedFor,
         patch,
         date,
+        gameNumber,
         side,
         firstPick: firstPick === null ? null : firstPick === 1,
         won: won === 1,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useReducer } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import { FORMATS, Segmented } from "../../../components/segmented.tsx";
 import { OpponentOptions } from "../../../components/opponent-options.tsx";
 import type { FearlessRule } from "../../../draft/fearless.ts";
@@ -12,6 +12,7 @@ import {
   gameConflicts,
   MAX_NAME_LENGTH,
   otherSeat,
+  setSlot,
   slotsOf,
   updateGame,
   type Block,
@@ -71,6 +72,15 @@ export function Board({ id, plan: initialPlan, revision, ourTeamId, ourName, opp
     () => (slot === null ? new Map<string, Block>() : blockedChampions(plan, gameIndex, slot)),
     [plan, gameIndex, slot],
   );
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const previewPlan = useMemo(
+    () => (previewId === null || slot === null || blocked.has(previewId) ? null : setSlot(plan, gameIndex, slot, previewId)),
+    [plan, gameIndex, slot, blocked, previewId],
+  );
+  const choose = (championId: string) => {
+    setPreviewId(null);
+    dispatch({ type: "choose", championId });
+  };
   const conflicts = useMemo(() => activeGames(plan).map((_, i) => gameConflicts(plan, i)), [plan]);
 
   useEffect(() => {
@@ -122,8 +132,12 @@ export function Board({ id, plan: initialPlan, revision, ourTeamId, ourName, opp
         disabled={current === null || block !== undefined}
         title={reason ?? (current ? `Choose for ${names[current.seat]} ${current.type} ${current.index + 1}` : undefined)}
         aria-label={reason ? `${name}. ${reason}` : name}
-        onClick={() => dispatch({ type: "choose", championId })}
-        className={`max-w-full truncate rounded font-condensed text-[15px] font-semibold ${
+        onClick={() => choose(championId)}
+        onMouseEnter={() => setPreviewId(championId)}
+        onMouseLeave={() => setPreviewId(null)}
+        onFocus={() => setPreviewId(championId)}
+        onBlur={() => setPreviewId(null)}
+        className={`max-w-full truncate rounded text-left font-condensed text-[15px] font-semibold ${
           block ? "text-muted line-through" : "hover:not-disabled:text-accent"
         }`}
       >
@@ -262,11 +276,20 @@ export function Board({ id, plan: initialPlan, revision, ourTeamId, ourName, opp
             describeShort={(block) =>
               block.reason === "fearless" ? `Game ${block.gameIndex + 1} · ${names[block.seat]}` : describeBlock(block, names)
             }
-            onChoose={(championId) => dispatch({ type: "choose", championId })}
+            onChoose={choose}
+            onPreview={setPreviewId}
           />
         </section>
         {column(otherSeat(game.blueSide))}
-        <ScoutingPanel teamId={plan.opponentId} teamName={names.them} ourTeamId={ourTeamId} champion={scoutedChampion} />
+        <ScoutingPanel
+          teamId={plan.opponentId}
+          teamName={names.them}
+          ourTeamId={ourTeamId}
+          champion={scoutedChampion}
+          plan={plan}
+          previewPlan={previewPlan}
+          gameIndex={gameIndex}
+        />
       </div>
     </main>
   );

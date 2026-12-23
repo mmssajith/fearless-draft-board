@@ -23,6 +23,8 @@ export function ChampionGrid(props: {
   /** The same reason, short enough for a tile. */
   describeShort: (block: Block) => string;
   onChoose: (championId: string) => void;
+  /** The champion under the pointer or focus, null when it leaves. */
+  onPreview: (championId: string | null) => void;
 }) {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<Role | "all">("all");
@@ -65,7 +67,13 @@ export function ChampionGrid(props: {
             const block = props.blocked.get(champion.id);
             const reason = block && props.describe(block);
             return (
-              <li key={champion.id}>
+              <li
+                key={champion.id}
+                onMouseEnter={() => props.onPreview(champion.id)}
+                onMouseLeave={() => props.onPreview(null)}
+                onFocus={() => props.onPreview(champion.id)}
+                onBlur={() => props.onPreview(null)}
+              >
                 <button
                   disabled={!props.enabled || block !== undefined}
                   title={reason}
