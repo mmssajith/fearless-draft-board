@@ -22,6 +22,7 @@ import {
 import type { Champion, Team } from "../../../server/corpus.ts";
 import { duplicatePlan } from "../../actions.ts";
 import { ChampionGrid } from "./champion-grid.tsx";
+import { ScoutingPanel } from "./scouting-panel.tsx";
 import { SeriesStrip } from "./series-strip.tsx";
 import { TeamColumn } from "./team-column.tsx";
 import { useAutosave, type SaveStatus } from "./use-autosave.ts";
@@ -44,12 +45,13 @@ interface BoardProps {
   id: string;
   plan: DraftPlan;
   revision: number;
+  ourTeamId: string;
   ourName: string;
   opponents: ReadonlyArray<Team>;
   champions: ReadonlyArray<Champion>;
 }
 
-export function Board({ id, plan: initialPlan, revision, ourName, opponents, champions }: BoardProps) {
+export function Board({ id, plan: initialPlan, revision, ourTeamId, ourName, opponents, champions }: BoardProps) {
   const [state, dispatch] = useReducer(boardReducer, initialPlan, initialBoard);
   const { plan, gameIndex, slot } = state.present;
   const { status, flush } = useAutosave(id, plan, revision);
@@ -109,6 +111,26 @@ export function Board({ id, plan: initialPlan, revision, ourName, opponents, cha
       onClear={(s) => dispatch({ type: "clear", slot: s })}
     />
   );
+
+  /** A champion named by the scouting panel: choosing it fills the current slot, as in the grid. */
+  const scoutedChampion = (championId: string) => {
+    const block = blocked.get(championId);
+    const reason = block && describeBlock(block, names);
+    const name = championName(championId);
+    return (
+      <button
+        disabled={current === null || block !== undefined}
+        title={reason ?? (current ? `Choose for ${names[current.seat]} ${current.type} ${current.index + 1}` : undefined)}
+        aria-label={reason ? `${name}. ${reason}` : name}
+        onClick={() => dispatch({ type: "choose", championId })}
+        className={`max-w-full truncate rounded font-condensed text-[15px] font-semibold ${
+          block ? "text-muted line-through" : "hover:not-disabled:text-accent"
+        }`}
+      >
+        {name}
+      </button>
+    );
+  };
 
   return (
     <main className="flex flex-1 flex-col gap-3 px-4 pt-3">
@@ -188,7 +210,7 @@ export function Board({ id, plan: initialPlan, revision, ourName, opponents, cha
         onSelect={(i) => dispatch({ type: "selectGame", gameIndex: i })}
       />
 
-      <div className="grid flex-1 gap-3 lg:min-h-[30rem] lg:grid-cols-[13rem_minmax(0,1fr)_13rem]">
+      <div className="grid flex-1 gap-3 lg:min-h-[30rem] lg:grid-cols-[13rem_minmax(0,1fr)_13rem] xl:grid-cols-[11.5rem_minmax(0,1fr)_11.5rem_22rem] 2xl:grid-cols-[13rem_minmax(0,1fr)_13rem_26rem]">
         {column(game.blueSide)}
         <section
           aria-label={`Game ${gameIndex + 1} champions`}
@@ -244,6 +266,7 @@ export function Board({ id, plan: initialPlan, revision, ourName, opponents, cha
           />
         </section>
         {column(otherSeat(game.blueSide))}
+        <ScoutingPanel teamId={plan.opponentId} teamName={names.them} ourTeamId={ourTeamId} champion={scoutedChampion} />
       </div>
     </main>
   );

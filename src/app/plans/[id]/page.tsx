@@ -20,6 +20,7 @@ export default async function PlanPage({ params }: PageProps<"/plans/[id]">) {
       id={id}
       plan={saved.plan}
       revision={saved.revision}
+      ourTeamId={OUR_TEAM_ID}
       ourName={teams.find((t) => t.id === OUR_TEAM_ID)?.name ?? "Cloud9 Kia"}
       opponents={teams.filter((t) => t.id !== OUR_TEAM_ID)}
       champions={getChampions()}

@@ -33,6 +33,23 @@ made and the caveats.
 Plans are stored in `.data/plans.sqlite`, separate from the match data, so `npm run ingest` never
 touches them.
 
+## Opponent scouting
+
+The panel beside the board shows what the opponent tends to do. Click any champion in it to put that
+champion in the current draft slot; champions the draft has already used are struck through.
+
+- **Picks and Bans:** how many games each champion appears in, with columns for Game 1, Game 2 and
+  Games 3 to 5.
+- **Bans aimed at one team:** bans the opponent makes more often against Cloud9 Kia, or any other team
+  you choose, than against everyone else.
+- **First picks:** what they open with when they pick first, and their first two picks when they pick
+  second.
+- **Players:** the champion pool of each player in the latest lineup, with games won and played.
+
+Filter by side, pick order and patch range; the current season is the default. Every table states its
+games, dates and patches. Samples under 10 games are flagged, and win percentages are only shown from
+10 games up; below that you see games won out of games played.
+
 ## Commands
 
 | Command | What it does |
@@ -40,12 +57,13 @@ touches them.
 | `npm run dev` | Run the app in development mode |
 | `npm run build`, `npm start` | Build and run the production version |
 | `npm run ingest` | Rebuild the local database and check it against `meta/games.csv` |
-| `npm test` | Unit tests (draft order, Fearless rules, plans, undo history, plan storage, role inference) |
+| `npm test` | Unit tests (draft order, Fearless rules, plans, undo history, plan storage, scouting statistics, role inference) |
 | `npm run typecheck` | TypeScript check |
 
 ## Layout
 
 - `src/draft/`: draft order, Fearless rules, draft plans and undo history; pure functions, no I/O
+- `src/scouting/`: draft tendencies and champion pools; pure functions, run in the browser
 - `src/server/`: queries on the match database and the store for saved plans
 - `src/app/`, `src/components/`: the Next.js app
 - `src/ingest/`: feed reader, role inference and database writer

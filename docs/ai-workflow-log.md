@@ -65,3 +65,17 @@ Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebSto
   at Game 1; tile labels cut off the team name.
 - **Protection against lost work.** A tab holding an old version of a plan cannot overwrite a newer
   one, and a failed save keeps the change on screen with a retry button.
+
+## 2026-12-23: M3 opponent scouting beside the board
+
+Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebStorm.
+
+- **Looked at the sample sizes before designing the screen.** Most opponents have 13 to 21 games per
+  column this season and some have 4, so each column carries its own game count and low-sample flag,
+  and win percentages only appear from 10 games up.
+- **Checked against a second calculation.** The panel counts in the browser with tested functions. The
+  agent wrote separate SQL for LYON's 2026 season and compared the leading rows of picks, bans, first
+  picks, bans aimed at Cloud9 Kia and two player pools: no differences.
+- **Useful while drafting.** The panel shares the board's rules, so a champion that is gone is struck
+  through there too, and one click drafts a scouted champion. Switching opponent takes about 0.12 s in
+  the production build.

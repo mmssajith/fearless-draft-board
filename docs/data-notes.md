@@ -238,3 +238,19 @@ Role sources stored: quest items for 239 team-games (all four items present), pl
 
 `better-sqlite3` is pinned to major version 12: version 13.2.0 crashes with a segmentation fault
 when opening a database on Node 22.12.
+
+## Definitions used by the scouting panel
+
+- **Games counted:** valid series, finished games with a recorded draft. Player pools also include the
+  few finished games without a draft.
+- **Default range:** the season of the team's latest patch. LYON shows why: four of the five players in
+  its 2026 lineup were not on its 2025 roster.
+- **Low sample:** fewer than 10 games (`LOW_SAMPLE` in `src/scouting/stats.ts`). Win percentages are
+  hidden below it and the count is shown instead.
+- **First picks:** slot 7 when the team picks first, slots 8 and 9 when it picks second.
+- **Bans aimed at a team:** made at least twice against it, and in a larger share of those games than
+  of the team's other games, sorted by the difference.
+- **Player pools** follow the player, so they include games for other teams. The lineup is the one from
+  the team's latest counted game.
+- **Known limit:** a champion already picked in a series cannot be picked again, so counts for Game 2
+  onward are out of all such games, not only those where the champion was still available.

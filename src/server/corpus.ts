@@ -3,7 +3,8 @@
 import { existsSync } from "node:fs";
 import Database from "better-sqlite3";
 import { DB_PATH, OUR_TEAM_ID } from "../config.ts";
-import type { Role } from "../ingest/roles.ts";
+import { ROLES, type Role } from "../ingest/roles.ts";
+import type { Appearance, ScoutedGame, ScoutedPlayer, Side, TeamScouting } from "../scouting/stats.ts";
 
 export interface Champion {
   id: string;
@@ -98,4 +99,108 @@ export function getLatestOpponentId(): string | undefined {
       )
       .get(OUR_TEAM_ID, OUR_TEAM_ID),
   )?.id;
+}
+
+/** Everything the scouting panel needs about one team, or null if it has no counted games. */
+export function getScouting(teamId: string): TeamScouting | null {
+  type GameRow = Omit<ScoutedGame, "won" | "firstPick" | "actions"> & {
+    gameId: string;
+    opponentName: string;
+    firstPick: number;
+    won: number;
+  };
+  type ActionRow = { gameId: string; slot: number; type: "ban" | "pick"; own: number; championId: string };
+  type PlayerRow = Omit<Appearance, "won" | "firstPick" | "side"> & {
+    playerId: string;
+    name: string;
+    role: Role | null;
+    side: Side;
+    firstPick: number | null;
+    won: number;
+    gameId: string;
+  };
+  const { games, actions, played } = query((db) => ({
+    games: db
+      .prepare<[string], GameRow>(
+        `SELECT g.game_id AS gameId, g.game_number AS gameNumber, g.patch, s.scheduled_start AS date,
+                u.side, u.first_pick AS firstPick, u.won, o.team_id AS opponentId, t.name AS opponentName
+         FROM game_teams u
+         JOIN game_teams o ON o.game_id = u.game_id AND o.team_id <> u.team_id
+         JOIN teams t ON t.team_id = o.team_id
+         JOIN games g ON g.game_id = u.game_id
+         JOIN series s ON s.series_id = g.series_id
+         WHERE u.team_id = ? AND g.counted = 1 AND g.has_draft = 1
+         ORDER BY s.scheduled_start, g.game_number`,
+      )
+      .all(teamId),
+    actions: db
+      .prepare<[string, string], ActionRow>(
+        `SELECT a.game_id AS gameId, a.slot, a.type, a.team_id = ? AS own, a.champion_id AS championId
+         FROM draft_actions a
+         JOIN game_teams u ON u.game_id = a.game_id AND u.team_id = ?
+         ORDER BY a.slot`,
+      )
+      .all(teamId, teamId),
+    // Every game of everyone who has played for the team, including games for other teams:
+    // a pool belongs to the player.
+    played: db
+      .prepare<[string], PlayerRow>(
+        `SELECT p.player_id AS playerId, p.name, gp.role, gp.champion_id AS championId, gp.team_id AS teamId,
+                gp.game_id AS gameId, g.patch, s.scheduled_start AS date, gt.side, gt.first_pick AS firstPick, gt.won
+         FROM game_players gp
+         JOIN players p ON p.player_id = gp.player_id
+         JOIN game_teams gt ON gt.game_id = gp.game_id AND gt.team_id = gp.team_id
+         JOIN games g ON g.game_id = gp.game_id
+         JOIN series s ON s.series_id = g.series_id
+         WHERE g.counted = 1
+           AND gp.player_id IN (SELECT m.player_id FROM game_players m JOIN games USING (game_id)
+                                WHERE m.team_id = ? AND counted = 1)
+         ORDER BY s.scheduled_start DESC, g.game_number DESC`,
+      )
+      .all(teamId),
+  }));
+  const latestGameId = played.find((row) => row.teamId === teamId)?.gameId;
+  if (latestGameId === undefined) return null;
+
+  const actionsByGame = Map.groupBy(actions, (a) => a.gameId);
+  const roleOrder = (player: ScoutedPlayer): number => (player.role ? ROLES.indexOf(player.role) : ROLES.length);
+  // Rows run from the latest game back, so players come out ordered by their latest game.
+  const players = [...Map.groupBy(played, (row) => row.playerId)]
+    .map(([id, rows]) => ({ id, rows, latest: rows.find((row) => row.teamId === teamId)! }))
+    .sort((a, b) => b.latest.date.localeCompare(a.latest.date))
+    .map(({ id, rows, latest }): ScoutedPlayer => ({
+      id,
+      name: latest.name,
+      role: latest.role,
+      current: latest.gameId === latestGameId,
+      appearances: rows.map(({ championId, patch, date, side, firstPick, won, teamId: playedFor }) => ({
+        championId,
+        teamId: playedFor,
+        patch,
+        date,
+        side,
+        firstPick: firstPick === null ? null : firstPick === 1,
+        won: won === 1,
+      })),
+    }));
+
+  return {
+    teamId,
+    games: games.map(({ gameId, opponentName: _, firstPick, won, ...game }) => ({
+      ...game,
+      firstPick: firstPick === 1,
+      won: won === 1,
+      actions: (actionsByGame.get(gameId) ?? []).map(({ slot, type, own, championId }) => ({
+        slot,
+        type,
+        own: own === 1,
+        championId,
+      })),
+    })),
+    players: [
+      ...players.filter((p) => p.current).sort((a, b) => roleOrder(a) - roleOrder(b)),
+      ...players.filter((p) => !p.current),
+    ],
+    opponentNames: Object.fromEntries(games.map((g) => [g.opponentId, g.opponentName])),
+  };
 }
