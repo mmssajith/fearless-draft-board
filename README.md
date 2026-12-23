@@ -1,6 +1,10 @@
 # fearless-draft-board
 Fearless Draft board and opponent draft scouting for League of Legends coaches. Built for the Cloud9 x JetBrains Sky's The Limit Hackathon 2026.
 
+Coaches prepare drafts in spreadsheets, which know neither the Fearless rules nor the opponent. This app
+puts both on one screen: a board that plans the whole series, and next to it what the opponent tends to
+do, which of their players runs out of champions first, and what to ban and pick because of it.
+
 ## Setup
 
 Needs Node 22.12 or newer.
@@ -60,6 +64,33 @@ only use the patch range and take the rest from your plan. Every number states i
 patches. Samples under 10 games are flagged, and win percentages are only shown from
 10 games up; below that you see games won out of games played.
 
+## Methodology
+
+The tool answers two questions for a coach preparing a League of Legends series.
+
+**What does this opponent repeat?** Every pick and ban of the 2025 and 2026 series in the data set is
+placed on the standard 20-step draft order, then counted by game number, side, pick order and patch.
+Under Fearless a raw count misleads, because a champion used in Game 1 cannot return in Game 2. The
+advice therefore counts only the games in which a champion was open: not banned, not taken by the other
+team and not used earlier in the series.
+
+**How does their draft change in Games 3, 4 and 5?** The Late tab looks back and compares those games
+with Games 1 and 2. The Pressure tab looks forward: it takes each player's comfort picks, removes what
+your plan and the Fearless rule use up, and shows who runs out and when.
+
+What keeps the answers honest:
+
+- **Evidence next to every number.** Each shows its games, dates and patches. Fewer than 10 games are
+  flagged, and the advice widens to more games instead of relying on a handful.
+- **Fixed rules, no language model in the app.** The same plan always gives the same advice, and each
+  sentence can be traced to the games behind it.
+- **Stated limits.** Comfort is the number of games played, not skill. Matchups, team compositions and
+  the chance of winning are not modelled. Games 3 to 5 are counted together because single teams have
+  few Games 4 and 5.
+
+The leading results for one opponent were recalculated with separate SQL queries at each step and
+matched. Exact definitions are in [docs/data-notes.md](docs/data-notes.md).
+
 ## Commands
 
 | Command | What it does |
@@ -77,13 +108,13 @@ patches. Samples under 10 games are flagged, and win percentages are only shown 
 - `src/server/`: queries on the match database and the store for saved plans
 - `src/app/`, `src/components/`: the Next.js app
 - `src/ingest/`: feed reader, role inference and database writer
-- `docs/`: data notes and the AI workflow log
+- `docs/`: data notes, the AI workflow log and the demo script
 
 ## Built with JetBrains tools
 
 - **WebStorm** is the IDE for this project. Its shareable settings are in `.idea/`.
-- **Air** runs the AI coding agent sessions inside WebStorm. The data survey, the ingest and the draft
-  board were each built in an Air session.
+- **Air** runs the AI coding agent sessions inside WebStorm. The data survey, the ingest, the draft
+  board, the scouting panel and the advice were each built in an Air session.
 
 [docs/ai-workflow-log.md](docs/ai-workflow-log.md) records what those sessions did, with examples.
 

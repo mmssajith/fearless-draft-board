@@ -109,3 +109,13 @@ Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebSto
 - **Fixed after looking at it in the browser.** Tab names were cut off on a 1366 pixel wide screen, and
   our own players were judged on the opponent's patch range, which ignored recent games when the
   opponent had stopped playing earlier.
+
+## 2026-12-23: Methodology and demo script
+
+Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebStorm.
+
+- **The demo story was tested, not imagined.** The agent ran candidate plans through the app's own rules
+  before writing the script. Three picks from the Cloud9 Kia top laner's own pool, one per game, are
+  enough to leave the opposing top laner without a comfort pick in Game 4.
+- **Rehearsed in the running app.** Clicking through the script showed that hovering previews nothing
+  useful while an opponent's slot is selected, so the script now says which slot to click first.
