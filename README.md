@@ -5,6 +5,11 @@ Coaches prepare drafts in spreadsheets, which know neither the Fearless rules no
 puts both on one screen: a board that plans the whole series, and next to it what the opponent tends to
 do, which of their players runs out of champions first, and what to ban and pick because of it.
 
+![The draft board in Game 3 of a best of five against LYON. The Pressure panel shows that LYON's top laner has no comfort pick left in Game 4.](docs/screenshots/board-pressure.png)
+
+*An example plan. LYON's top laner has six comfort picks. Cloud9 takes three of them in Games 1 to 3
+(Gnar, K'Sante, Renekton), LYON uses the other three, and none is left in Game 4.*
+
 ## Setup
 
 Needs Node 22.12 or newer.
@@ -33,6 +38,8 @@ made and the caveats.
   shows which pick and why.
 - **Scenarios.** Plans save as you work. Name them, duplicate them, export them as JSON or print the
   series on one landscape page.
+
+![The print view: all five games of the series on one page.](docs/screenshots/print-view.png)
 
 Plans are stored in `.data/plans.sqlite`, separate from the match data, so `npm run ingest` never
 touches them.
@@ -63,6 +70,14 @@ Filter by side, pick order and patch range; the current season is the default. A
 only use the patch range and take the rest from your plan. Every number states its games, dates and
 patches. Samples under 10 games are flagged, and win percentages are only shown from
 10 games up; below that you see games won out of games played.
+
+**Advice** before the first ban of Game 1:
+
+![The Advice panel suggests banning Rumble, Xin Zhao and Nocturne, each with its games, dates and patches.](docs/screenshots/advice.png)
+
+**Late**, Games 3 to 5 compared with Games 1 and 2:
+
+![The Late panel lists the champions LYON picks more often in Games 3 to 5.](docs/screenshots/late-games.png)
 
 ## Methodology
 
