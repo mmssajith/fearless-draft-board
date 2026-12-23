@@ -2,13 +2,16 @@
 // Usage: npm run ingest
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { parse } from "csv-parse/sync";
-import { DATA_DIR, DB_PATH } from "../config.ts";
+import { DB_PATH } from "../config.ts";
 import { writeDatabase } from "./db.ts";
 import { chooseSession, extractSeries, type SeriesData } from "./extract.ts";
 import { readFeed } from "./feed.ts";
 import { majorityRoles } from "./roles.ts";
+
+/** Local clone of the hackathon data repository. It must stay outside this project. */
+const DATA_DIR = resolve(process.env.STL_DATA_DIR ?? "../stl-hackathon-2026-grid-starter");
 
 interface SeriesRow {
   series_id: string;

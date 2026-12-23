@@ -164,7 +164,8 @@ correct, majority vote 100%. In 2025 the per-game result agrees with the player'
 86% of the time, because lane swaps were common early in that season. The stored role for a
 player-game is therefore: quest item if present, else the player's majority role when the five
 majority roles on the team are distinct (all but 22 of 3,473 team-games), else the per-game result.
-A champion's roles (for the board's role filter) are the roles it was actually played in.
+A champion's roles (for the board's role filter) are the roles that make up at least 5% of its counted
+games, which drops one-off picks (50 of 262 champion and role pairs).
 
 ## Caveats and how each is handled
 

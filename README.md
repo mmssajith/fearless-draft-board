@@ -9,21 +9,53 @@ Needs Node 22.12 or newer.
    `../stl-hackathon-2026-grid-starter`. Set `STL_DATA_DIR` if it lives somewhere else.
 2. `npm install`
 3. `npm run ingest` builds `.data/draft.sqlite` from the League of Legends feeds (about one minute).
+4. `npm run dev`, then open <http://localhost:3000>. The app only listens on your own machine.
 
 The data is licensed: neither the data nor anything built from it may be committed or uploaded.
 `.data/` is gitignored. See [docs/data-notes.md](docs/data-notes.md) for the fields used, the checks
 made and the caveats.
 
+## The draft board
+
+- **Plan a whole series.** Pick an opponent and a Bo1, Bo3 or Bo5. All games stay visible in the strip
+  at the top, with both teams' picks.
+- **Fearless is applied for you.** A champion picked earlier in the series is greyed out with the game
+  and team that used it. Full Fearless is the default; per-team and off are one click away.
+- **Side and first pick are separate**, as they are in 2026 drafts. Changing either keeps every
+  champion with its team.
+- **Fast entry.** Type part of a name and press Enter, or click a tile. Filter by role. Click any ban
+  or pick to change it. Ctrl+Z and Ctrl+Y undo and redo.
+- **Changes ripple forward.** If you edit Game 1 so that a Game 3 pick is no longer possible, Game 3
+  shows which pick and why.
+- **Scenarios.** Plans save as you work. Name them, duplicate them, export them as JSON or print the
+  series on one landscape page.
+
+Plans are stored in `.data/plans.sqlite`, separate from the match data, so `npm run ingest` never
+touches them.
+
 ## Commands
 
 | Command | What it does |
 |---|---|
+| `npm run dev` | Run the app in development mode |
+| `npm run build`, `npm start` | Build and run the production version |
 | `npm run ingest` | Rebuild the local database and check it against `meta/games.csv` |
-| `npm test` | Unit tests (draft order, Fearless rules, role inference) |
+| `npm test` | Unit tests (draft order, Fearless rules, plans, undo history, plan storage, role inference) |
 | `npm run typecheck` | TypeScript check |
 
 ## Layout
 
-- `src/draft/`: draft order and Fearless rules, shared by the ingest and the board
+- `src/draft/`: draft order, Fearless rules, draft plans and undo history; pure functions, no I/O
+- `src/server/`: queries on the match database and the store for saved plans
+- `src/app/`, `src/components/`: the Next.js app
 - `src/ingest/`: feed reader, role inference and database writer
 - `docs/`: data notes and the AI workflow log
+
+## Legal
+
+Fearless Draft Board isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
+Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and
+all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+The code is under the [MIT License](LICENSE). The match data is not part of this repository and has
+its own licence.

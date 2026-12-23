@@ -47,3 +47,21 @@ Tool: Claude coding agent (Claude Fable 5.2).
 - **A wrong flag caught by a spot check.** The first definition of a "decided" series used the score,
   but series `2810218` has a 2-1 score with one game in the feed. The flag became `complete`: the
   games present must account for the score.
+
+## 2026-12-23: M2 draft board, from an empty app to a tested board
+
+Tool: Claude coding agent (Claude Opus 5.6), run from the JetBrains IDE (WebStorm).
+
+- **Rules first, screen second.** The agent wrote the plan model, availability rules and undo history
+  as pure functions with unit tests before any interface, so the board only displays what the tested
+  code decides. The suite grew from 21 to 52 tests.
+- **The data shaped the model.** Side and first pick change independently in 2026, so plans store
+  champions per team instead of per draft slot. Swapping first pick moves the turns, not the champions.
+- **Tested by using it.** The agent drove the app in a real browser: a full Game 1 typed on the
+  keyboard, locks in Game 2, a conflict created by editing Game 1 afterwards, two tabs on one plan,
+  and a save with the server stopped.
+- **Problems found that way and fixed:** a Bo5 printed on two pages (found by printing to PDF and
+  counting pages, then checked again with the longest champion names); a reopened plan always started
+  at Game 1; tile labels cut off the team name.
+- **Protection against lost work.** A tab holding an old version of a plan cannot overwrite a newer
+  one, and a failed save keeps the change on screen with a retry button.

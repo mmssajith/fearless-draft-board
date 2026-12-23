@@ -12,21 +12,29 @@ export type FearlessRule = "full" | "team" | "none";
 /** Champions picked by each team in one game, keyed by team ID. */
 export type GamePicks = ReadonlyMap<string, ReadonlyArray<string>>;
 
+/** Where a locked champion was used: the index of the earlier game and the team that picked it. */
+export interface EarlierPick {
+  gameIndex: number;
+  teamId: string;
+}
+
 /**
- * Champions a team cannot pick in the next game because of earlier games in the series.
- * Under full Fearless these are also pointless to ban, since nobody can pick them.
+ * Champions a team cannot pick in the next game because of earlier games in the series, each
+ * with the pick that locked it. Under full Fearless these are also pointless to ban, since
+ * nobody can pick them.
  */
 export function lockedChampions(
   rule: FearlessRule,
   earlierGames: ReadonlyArray<GamePicks>,
   teamId: string,
-): Set<string> {
-  const locked = new Set<string>();
+): Map<string, EarlierPick> {
+  const locked = new Map<string, EarlierPick>();
   if (rule === "none") return locked;
-  for (const game of earlierGames) {
+  for (const [gameIndex, game] of earlierGames.entries()) {
     for (const [pickingTeamId, champions] of game) {
-      if (rule === "full" || pickingTeamId === teamId) {
-        for (const champion of champions) locked.add(champion);
+      if (rule !== "full" && pickingTeamId !== teamId) continue;
+      for (const champion of champions) {
+        if (!locked.has(champion)) locked.set(champion, { gameIndex, teamId: pickingTeamId });
       }
     }
   }

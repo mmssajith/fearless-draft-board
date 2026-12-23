@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-condensed: "Barlow Condensed", "Arial Narrow", sans-serif;
+
+  --color-ground: #0b1017;
+  --color-panel: #121a25;
+  --color-raised: #1b2635;
+  --color-line: #2a384b;
+  --color-ink: #e8eef6;
+  --color-muted: #9aa9bd;
+  --color-accent: #35b8f0;
+  --color-blue-side: #5a9dff;
+  --color-red-side: #ff7378;
+  --color-turn: #f5c451;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-turn);
+    outline-offset: 1px;
+  }
+  select option,
+  select optgroup {
+    background: var(--color-panel);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  .button {
+    @apply rounded-md border border-line bg-raised px-3 py-1.5 text-sm font-medium whitespace-nowrap;
+    @apply hover:border-muted disabled:opacity-40 disabled:hover:border-line;
+  }
+  .button-primary {
+    @apply rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ground hover:brightness-110;
+  }
+  .field {
+    @apply rounded-md border border-line bg-raised px-2.5 py-1.5 text-sm hover:border-muted;
+  }
+}
+
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  body {
+    background: white;
+    min-height: 0 !important;
+  }
+  footer {
+    color: #555 !important;
+  }
+}

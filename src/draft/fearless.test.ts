@@ -7,11 +7,15 @@ describe("lockedChampions", () => {
   const earlier = [game(["Ahri", "Jinx"], ["Vi"]), game(["Lux"], ["Zed"])];
 
   it("locks every earlier pick for both teams under full Fearless", () => {
-    expect([...lockedChampions("full", earlier, "red")].sort()).toEqual(["Ahri", "Jinx", "Lux", "Vi", "Zed"]);
+    expect([...lockedChampions("full", earlier, "red").keys()].sort()).toEqual(["Ahri", "Jinx", "Lux", "Vi", "Zed"]);
   });
 
   it("locks only a team's own picks under per-team Fearless", () => {
-    expect([...lockedChampions("team", earlier, "red")].sort()).toEqual(["Vi", "Zed"]);
+    expect([...lockedChampions("team", earlier, "red").keys()].sort()).toEqual(["Vi", "Zed"]);
+  });
+
+  it("reports the game and team that locked a champion", () => {
+    expect(lockedChampions("full", earlier, "red").get("Lux")).toEqual({ gameIndex: 1, teamId: "blue" });
   });
 
   it("locks nothing without Fearless or in game one", () => {
