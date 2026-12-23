@@ -51,6 +51,14 @@ touches them.
 - `src/ingest/`: feed reader, role inference and database writer
 - `docs/`: data notes and the AI workflow log
 
+## Built with JetBrains tools
+
+- **WebStorm** is the IDE for this project. Its shareable settings are in `.idea/`.
+- **Air** runs the AI coding agent sessions inside WebStorm. The data survey, the ingest and the draft
+  board were each built in an Air session.
+
+[docs/ai-workflow-log.md](docs/ai-workflow-log.md) records what those sessions did, with examples.
+
 ## Legal
 
 Fearless Draft Board isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot

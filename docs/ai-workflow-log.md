@@ -1,7 +1,7 @@
 # AI and JetBrains workflow log
 
 A running record of where AI agents and JetBrains tools sped up or unblocked the build, with
-concrete examples. Newest entries at the bottom. Entries state what was actually done and measured.
+concrete examples. Every agent session below ran in JetBrains Air inside WebStorm. Newest entries at the bottom. Entries state what was actually done and measured.
 
 ## 2026-12-23: M0 groundwork, data inspection before any code
 
@@ -50,7 +50,7 @@ Tool: Claude coding agent (Claude Fable 5.2).
 
 ## 2026-12-23: M2 draft board, from an empty app to a tested board
 
-Tool: Claude coding agent (Claude Opus 5.6), run from the JetBrains IDE (WebStorm).
+Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebStorm.
 
 - **Rules first, screen second.** The agent wrote the plan model, availability rules and undo history
   as pure functions with unit tests before any interface, so the board only displays what the tested
