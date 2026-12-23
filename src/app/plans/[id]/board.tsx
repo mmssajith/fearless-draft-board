@@ -6,6 +6,7 @@ import { FORMATS, Segmented } from "../../../components/segmented.tsx";
 import { OpponentOptions } from "../../../components/opponent-options.tsx";
 import type { FearlessRule } from "../../../draft/fearless.ts";
 import { boardReducer, initialBoard } from "../../../draft/history.ts";
+import type { ActionType } from "../../../draft/order.ts";
 import {
   activeGames,
   blockedChampions,
@@ -80,6 +81,12 @@ export function Board({ id, plan: initialPlan, revision, ourTeamId, ourName, opp
   const choose = (championId: string) => {
     setPreviewId(null);
     dispatch({ type: "choose", championId });
+  };
+  const draft = (seat: Seat, type: ActionType, championId: string) => {
+    const free = slots.find((s) => s.seat === seat && s.type === type && s.championId === null);
+    if (!free) return;
+    dispatch({ type: "selectSlot", slot: free.slot });
+    choose(championId);
   };
   const conflicts = useMemo(() => activeGames(plan).map((_, i) => gameConflicts(plan, i)), [plan]);
 
@@ -285,7 +292,10 @@ export function Board({ id, plan: initialPlan, revision, ourTeamId, ourName, opp
           teamId={plan.opponentId}
           teamName={names.them}
           ourTeamId={ourTeamId}
+          ourName={names.us}
+          championName={championName}
           champion={scoutedChampion}
+          onDraft={draft}
           plan={plan}
           previewPlan={previewPlan}
           gameIndex={gameIndex}

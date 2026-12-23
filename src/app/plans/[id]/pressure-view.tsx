@@ -2,14 +2,12 @@
 
 import { Fragment, useMemo } from "react";
 import type { DraftPlan } from "../../../draft/plan.ts";
-import { COMFORT_GAMES, firstToRunOut, poolPressure, suggestBans, type PlayerPressure } from "../../../scouting/pressure.ts";
-import { applyFilter, type Filter, type ScoutedPlayer } from "../../../scouting/stats.ts";
+import { COMFORT_GAMES, firstToRunOut, lineupPressure, suggestBans, type PlayerPressure } from "../../../scouting/pressure.ts";
+import { playerLabel, type Filter, type ScoutedPlayer } from "../../../scouting/stats.ts";
 import { Evidence, percent, type RenderChampion } from "./scouting-parts.tsx";
 
 const SUGGESTIONS = 6;
 const LIST = new Intl.ListFormat("en-GB");
-
-const withRole = ({ name, role }: ScoutedPlayer): string => (role ? `${name} (${role})` : name);
 
 /** How many comfort picks each opposing player has left in every game of the plan. */
 export function PressureView(props: {
@@ -21,15 +19,11 @@ export function PressureView(props: {
   gameIndex: number;
 }) {
   const { plan, previewPlan, gameIndex, filter } = props;
-  const lineup = useMemo(
-    () =>
-      props.players
-        .filter((p) => p.current)
-        .map((player) => ({ player, appearances: applyFilter(player.appearances, filter) })),
-    [props.players, filter],
+  const rows = useMemo(() => lineupPressure(plan, props.players, filter), [plan, props.players, filter]);
+  const preview = useMemo(
+    () => previewPlan && lineupPressure(previewPlan, props.players, filter),
+    [previewPlan, props.players, filter],
   );
-  const rows = useMemo(() => poolPressure(plan, lineup), [plan, lineup]);
-  const preview = useMemo(() => previewPlan && poolPressure(previewPlan, lineup), [previewPlan, lineup]);
   const first = firstToRunOut(rows);
   const bans = suggestBans(rows, gameIndex).slice(0, SUGGESTIONS);
 
@@ -108,7 +102,7 @@ export function PressureView(props: {
                 </div>
                 {ban.effects.map((effect) => (
                   <p key={effect.player.id} className="text-xs text-muted tabular-nums">
-                    {withRole(effect.player)}: {effect.games} of {effect.ofGames} games, {effect.before} → {effect.after} left
+                    {playerLabel(effect.player)}: {effect.games} of {effect.ofGames} games, {effect.before} → {effect.after} left
                   </p>
                 ))}
               </li>
@@ -122,7 +116,7 @@ export function PressureView(props: {
 
 function Headline({ first, lastGame }: { first: ReturnType<typeof firstToRunOut>; lastGame: number }) {
   if (!first) return <p className="text-sm">No player in this lineup has enough games in these patches to judge.</p>;
-  const names = LIST.format(first.players.map((row) => withRole(row.player)));
+  const names = LIST.format(first.players.map((row) => playerLabel(row.player)));
   const one = first.players.length === 1;
   return (
     <p className="rounded-md border border-turn px-3 py-2 text-sm">

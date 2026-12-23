@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Segmented } from "../../../components/segmented.tsx";
-import type { DraftPlan } from "../../../draft/plan.ts";
+import type { ActionType } from "../../../draft/order.ts";
+import type { DraftPlan, Seat } from "../../../draft/plan.ts";
 import {
   applyFilter,
   championPool,
@@ -22,13 +23,16 @@ import {
   type ScoutedPlayer,
   type TeamScouting,
 } from "../../../scouting/stats.ts";
+import { AdviceView } from "./advice-view.tsx";
 import { PressureView } from "./pressure-view.tsx";
 import { Evidence, percent, ShiftTable, ShowAll, TOP, WinRate, type RenderChampion } from "./scouting-parts.tsx";
 import { ShiftView } from "./shift-view.tsx";
+import { useScouting, type Scouting } from "./use-scouting.ts";
 
 const TABS = [
+  { value: "advice", label: "Advice" },
   { value: "pressure", label: "Pressure" },
-  { value: "shift", label: "Late games" },
+  { value: "shift", label: "Late" },
   { value: "picks", label: "Picks" },
   { value: "bans", label: "Bans" },
   { value: "players", label: "Players" },
@@ -40,7 +44,11 @@ interface PanelProps {
   teamName: string;
   /** The team the plan is for: the default target when looking at aimed bans. */
   ourTeamId: string;
+  ourName: string;
+  championName: (championId: string) => string;
   champion: RenderChampion;
+  /** Puts a champion in a team's next empty ban or pick of the current game. */
+  onDraft: (seat: Seat, type: ActionType, championId: string) => void;
   plan: DraftPlan;
   /** The plan as it would be with the champion under the pointer in the current slot. */
   previewPlan: DraftPlan | null;
@@ -50,6 +58,7 @@ interface PanelProps {
 /** What the opponent tends to do, next to the draft it informs. */
 export function ScoutingPanel(props: PanelProps) {
   const { data, failed, retry } = useScouting(props.teamId);
+  const us = useScouting(props.ourTeamId);
   return (
     <section
       aria-label={`Scouting ${props.teamName}`}
@@ -58,7 +67,7 @@ export function ScoutingPanel(props: PanelProps) {
       <div className="absolute inset-0 flex flex-col gap-3 p-3">
         <h2 className="truncate font-condensed text-xl font-semibold">Scouting {props.teamName}</h2>
         {data ? (
-          <Tendencies key={data.teamId} {...props} data={data} />
+          <Tendencies key={data.teamId} {...props} data={data} us={us} />
         ) : failed ? (
           <div role="alert" className="text-sm">
             <p className="text-red-side">The scouting data could not be loaded.</p>
@@ -74,39 +83,25 @@ export function ScoutingPanel(props: PanelProps) {
   );
 }
 
-function useScouting(teamId: string) {
-  const [data, setData] = useState<TeamScouting | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setFailed(false);
-    fetch(`/scouting/${encodeURIComponent(teamId)}`, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then(setData)
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [teamId, attempt]);
-  // Never show one team's numbers under another team's name while the next one loads.
-  return { data: data?.teamId === teamId ? data : null, failed, retry: () => setAttempt((n) => n + 1) };
-}
-
-function Tendencies({ data, ourTeamId, champion, plan, previewPlan, gameIndex }: PanelProps & { data: TeamScouting }) {
-  const [tab, setTab] = useState<Tab>("pressure");
+function Tendencies(props: PanelProps & { data: TeamScouting; us: Scouting }) {
+  const { data, ourTeamId, champion, plan, previewPlan, gameIndex } = props;
+  const [tab, setTab] = useState<Tab>("advice");
+  // These views follow the plan: they take side and pick order from the game being drafted.
+  const followsPlan = tab === "advice" || tab === "pressure";
   const [chosen, setFilter] = useState<Filter>(() => latestSeason(data.games));
-  // A player's pool is the same on either side and in either pick order.
-  const filter = useMemo<Filter>(() => (tab === "pressure" ? { ...chosen, side: "all", order: "all" } : chosen), [chosen, tab]);
+  const filter = useMemo<Filter>(
+    () => (followsPlan ? { ...chosen, side: "all", order: "all" } : chosen),
+    [chosen, followsPlan],
+  );
   const games = useMemo(() => applyFilter(data.games, filter), [data, filter]);
   const patches = useMemo(() => patchesOf(data.games), [data]);
   const change = (part: Partial<Filter>) => setFilter((f) => ({ ...f, ...part }));
 
   return (
     <>
-      <Segmented label="Show" hideLabel options={TABS} value={tab} onChange={setTab} />
+      <Segmented label="Show" hideLabel tight options={TABS} value={tab} onChange={setTab} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {tab !== "pressure" && (
+        {!followsPlan && (
           <>
             <Segmented
               label="Side"
@@ -148,10 +143,12 @@ function Tendencies({ data, ourTeamId, champion, plan, previewPlan, gameIndex }:
           />
         </div>
       </div>
-      {/* The pressure view rests on each player's own games, and says so per player. */}
-      {tab !== "pressure" && <Evidence games={games} />}
+      {/* The other two state the games behind each number themselves. */}
+      {!followsPlan && <Evidence games={games} />}
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        {tab === "pressure" ? (
+        {tab === "advice" ? (
+          <AdviceView {...props} them={data} filter={filter} />
+        ) : tab === "pressure" ? (
           <PressureView
             players={data.players}
             filter={filter}

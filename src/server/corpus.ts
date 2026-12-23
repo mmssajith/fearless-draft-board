@@ -122,7 +122,7 @@ export function getScouting(teamId: string): TeamScouting | null {
   const { games, actions, played } = query((db) => ({
     games: db
       .prepare<[string], GameRow>(
-        `SELECT g.game_id AS gameId, g.game_number AS gameNumber, g.patch, s.scheduled_start AS date,
+        `SELECT g.game_id AS gameId, g.series_id AS seriesId, g.game_number AS gameNumber, g.patch, s.scheduled_start AS date,
                 u.side, u.first_pick AS firstPick, u.won, o.team_id AS opponentId, t.name AS opponentName
          FROM game_teams u
          JOIN game_teams o ON o.game_id = u.game_id AND o.team_id <> u.team_id

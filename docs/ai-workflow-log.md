@@ -94,3 +94,18 @@ Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebSto
   for LYON's 2026 lineup, and the same leading late-game picks.
 - **Fixed after looking at it in the browser.** Players with too few games first showed "0 left", which
   reads as "out of champions". They now show a dash.
+
+## 2026-12-23: M5 recommendations with evidence
+
+Tool: Claude coding agent (Claude Opus 5.6) in a JetBrains Air session in WebStorm.
+
+- **A misleading number caught before it was built in.** The agent first measured how often a champion
+  was available at all. LYON picked Rumble in 6 of 20 Game 2s, which looks occasional, but it was open
+  in only 7 of them. All rates in the advice are now out of open games.
+- **Rules, not generated text.** The app contains no language model. The agent wrote the rules and their
+  sentences as pure functions with 14 unit tests, so every suggestion can be traced to its games.
+- **Checked against a second calculation.** Separate SQL gave the same rates and win counts for LYON's
+  leading bans, the bans to expect against Cloud9 Kia and Cloud9 Kia's own champion pools.
+- **Fixed after looking at it in the browser.** Tab names were cut off on a 1366 pixel wide screen, and
+  our own players were judged on the opponent's patch range, which ignored recent games when the
+  opponent had stopped playing earlier.

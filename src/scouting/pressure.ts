@@ -1,8 +1,8 @@
 // Pool pressure: how many comfort picks each opposing player has left as a Fearless series
 // uses champions up, and which bans take away the most.
 
-import { activeGames, fearlessLocks, type DraftPlan } from "../draft/plan.ts";
-import { championPool, LOW_SAMPLE, type Appearance, type PoolEntry, type ScoutedPlayer } from "./stats.ts";
+import { activeGames, fearlessLocks, otherSeat, type DraftPlan, type Seat } from "../draft/plan.ts";
+import { applyFilter, championPool, LOW_SAMPLE, type Appearance, type Filter, type PoolEntry, type ScoutedPlayer } from "./stats.ts";
 
 /** A comfort pick is a champion played in at least this many of the games looked at. */
 export const COMFORT_GAMES = 3;
@@ -24,17 +24,19 @@ export interface PlayerPressure {
 
 /**
  * Pressure on each player in each game of the plan. In a game, a player loses the champions
- * locked by earlier games, banned by either team, or picked by us. Their own team's picks in
+ * locked by earlier games, banned by either team, or picked by the other team. Their own team's picks in
  * that game only count from the next game on, because one of them may be this player's.
  */
 export function poolPressure(
   plan: DraftPlan,
   players: ReadonlyArray<{ player: ScoutedPlayer; appearances: ReadonlyArray<Appearance> }>,
+  /** The team the players are on. */
+  seat: Seat = "them",
 ): PlayerPressure[] {
   const games = activeGames(plan);
   const gone = games.map((game, i) => {
-    const taken = [...game.ban.us, ...game.ban.them, ...game.pick.us].filter((id) => id !== null);
-    return new Set([...fearlessLocks(plan, i, "them").keys(), ...taken]);
+    const taken = [...game.ban.us, ...game.ban.them, ...game.pick[otherSeat(seat)]].filter((id) => id !== null);
+    return new Set([...fearlessLocks(plan, i, seat).keys(), ...taken]);
   });
 
   return players.map(({ player, appearances }) => {
@@ -42,13 +44,28 @@ export function poolPressure(
     const available = gone.map((taken) => comfort.filter((entry) => !taken.has(entry.championId)));
     // Without a planned pick the player will still use something: assume one comfort pick.
     const unknownPick = games.map(({ pick }) => {
-      const picks = pick.them.filter((id) => id !== null);
+      const picks = pick[seat].filter((id) => id !== null);
       return plan.fearless !== "none" && picks.length < 5 && !comfort.some((c) => picks.includes(c.championId));
     });
     const left = available.map((open, i) => Math.max(0, open.length - unknownPick.slice(0, i).filter(Boolean).length));
     return { player, appearances, lowSample: appearances.length < LOW_SAMPLE, comfort, available, left };
   });
 }
+
+/** Pressure on a team's current lineup. Only the patches of the filter count: a pool is the same on either side. */
+export const lineupPressure = (
+  plan: DraftPlan,
+  players: ReadonlyArray<ScoutedPlayer>,
+  filter: Filter,
+  seat: Seat = "them",
+): PlayerPressure[] =>
+  poolPressure(
+    plan,
+    players
+      .filter((p) => p.current)
+      .map((player) => ({ player, appearances: applyFilter(player.appearances, { ...filter, side: "all", order: "all" }) })),
+    seat,
+  );
 
 /**
  * The player or players who run out of comfort picks first. When nobody does, those with the

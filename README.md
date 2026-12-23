@@ -38,22 +38,26 @@ touches them.
 The panel beside the board shows what the opponent tends to do. Click any champion in it to put that
 champion in the current draft slot; champions the draft has already used are struck through.
 
+- **Advice:** what to ban, what to pick and which bans to expect in the game you are drafting, as short
+  sentences such as "Picked in 10 of 17 games where it was open, won 8 of 10 (80%)". Fixed rules write
+  them, so the same plan always gives the same advice. "Add ban" and "Add pick" put the champion in
+  the right team's next free slot.
 - **Pressure:** how many comfort picks each opposing player has left in every game of your plan, who
   runs out first, and which bans take the most away. Point at any champion to see what drafting it
   would change. A comfort pick is a champion the player has at least 3 games on in the chosen patches.
-- **Late games:** what they pick and ban more in Games 3 to 5 than in Games 1 and 2, and what each
+- **Late** (games): what they pick and ban more in Games 3 to 5 than in Games 1 and 2, and what each
   player falls back to.
 - **Picks and Bans:** how many games each champion appears in, with columns for Game 1, Game 2 and
   Games 3 to 5.
 - **Bans aimed at one team:** bans the opponent makes more often against Cloud9 Kia, or any other team
   you choose, than against everyone else.
-- **First picks** (under Picks): what they open with when they pick first, and their first two picks when they pick
-  second.
+- **First picks** (under Picks): what they open with when they pick first, and their first two picks
+  when they pick second.
 - **Players:** the champion pool of each player in the latest lineup, with games won and played.
 
-Filter by side, pick order and patch range; the current season is the default. Pressure uses the patch
-range only, because a pool belongs to the player whatever the side. Every table states its
-games, dates and patches. Samples under 10 games are flagged, and win percentages are only shown from
+Filter by side, pick order and patch range; the current season is the default. Advice and Pressure
+only use the patch range and take the rest from your plan. Every number states its games, dates and
+patches. Samples under 10 games are flagged, and win percentages are only shown from
 10 games up; below that you see games won out of games played.
 
 ## Commands
@@ -63,13 +67,13 @@ games, dates and patches. Samples under 10 games are flagged, and win percentage
 | `npm run dev` | Run the app in development mode |
 | `npm run build`, `npm start` | Build and run the production version |
 | `npm run ingest` | Rebuild the local database and check it against `meta/games.csv` |
-| `npm test` | Unit tests (draft order, Fearless rules, plans, undo history, plan storage, scouting statistics, role inference) |
+| `npm test` | Unit tests (draft order, Fearless rules, plans, undo history, plan storage, scouting statistics, advice, role inference) |
 | `npm run typecheck` | TypeScript check |
 
 ## Layout
 
 - `src/draft/`: draft order, Fearless rules, draft plans and undo history; pure functions, no I/O
-- `src/scouting/`: draft tendencies, champion pools and pool pressure; pure functions, run in the browser
+- `src/scouting/`: draft tendencies, champion pools, pool pressure and advice; pure functions, run in the browser
 - `src/server/`: queries on the match database and the store for saved plans
 - `src/app/`, `src/components/`: the Next.js app
 - `src/ingest/`: feed reader, role inference and database writer

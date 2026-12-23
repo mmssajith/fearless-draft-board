@@ -119,6 +119,12 @@ export function fearlessLocks(plan: DraftPlan, gameIndex: number, picker: Seat):
   );
 }
 
+/** Champions a team can no longer pick in a game: locked by the Fearless rule, or already in this draft. */
+export function usedUp(plan: DraftPlan, gameIndex: number, picker: Seat): Set<string> {
+  const here = slotsOf(plan.games[gameIndex]!).flatMap((s) => s.championId ?? []);
+  return new Set([...fearlessLocks(plan, gameIndex, picker).keys(), ...here]);
+}
+
 /**
  * Champions that cannot go in a slot, with the reason: banned or picked in the same game, or
  * locked by the Fearless rule. A ban is aimed at the other team, so it is blocked when the

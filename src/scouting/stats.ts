@@ -19,6 +19,7 @@ interface Filterable {
 
 /** A counted game with a draft, seen from the scouted team. */
 export interface ScoutedGame extends Filterable {
+  seriesId: string;
   opponentId: string;
   won: boolean;
   actions: ReadonlyArray<{ slot: number; type: ActionType; own: boolean; championId: string }>;
@@ -40,6 +41,9 @@ export interface ScoutedPlayer {
   current: boolean;
   appearances: ReadonlyArray<Appearance>;
 }
+
+/** For example "Dhokla (top)". */
+export const playerLabel = ({ name, role }: ScoutedPlayer): string => (role ? `${name} (${role})` : name);
 
 export interface TeamScouting {
   teamId: string;

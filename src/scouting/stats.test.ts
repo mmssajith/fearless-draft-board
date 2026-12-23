@@ -21,6 +21,7 @@ function game(over: Partial<ScoutedGame> & { bans?: string[]; picks?: string[] }
   const firstPick = rest.firstPick ?? true;
   const pickSlots = firstPick ? [7, 10, 11, 18, 19] : [8, 9, 12, 17, 20];
   return {
+    seriesId: "s",
     gameNumber: 1,
     patch: "16.1",
     date: "2026-01-10T00:00:00Z",
